@@ -1,0 +1,23 @@
+package com.sk.talenthub.common.auditlogs;
+
+public enum AuditAction {
+
+    USER_REGISTERED,
+
+    COMPANY_REQUESTED,
+    COMPANY_APPROVED,
+    COMPANY_REJECTED,
+
+    HR_PROMOTED,
+    HR_ASSIGNED_TO_COMPANY,
+
+    JOB_CREATED,
+    JOB_UPDATED,
+    JOB_DELETED,
+
+    APPLICATION_SUBMITTED,
+    APPLICATION_STATUS_CHANGED,
+
+    INTERVIEW_CREATED,
+    INTERVIEW_UPDATED
+}

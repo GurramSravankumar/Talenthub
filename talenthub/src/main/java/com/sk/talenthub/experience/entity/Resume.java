@@ -1,20 +1,14 @@
 package com.sk.talenthub.experience.entity;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
+import com.sk.talenthub.application.entity.Application;
 import com.sk.talenthub.candidate.entity.Candidate;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -38,13 +32,30 @@ public class Resume {
     private String title;
 
     @Column(nullable = false, length = 500)
-    private String fileUrl;
+    private String fileKey;
 
+    @Column(nullable = false, length = 255)
+    private String originalFileName;
+
+    @Column(nullable = false, length = 100)
+    private String contentType;
+
+    @Column(nullable = false)
+    private Long fileSize;
+    
     @Column(nullable = false)
     private boolean primaryResume;
 
+    @OneToMany(
+            mappedBy = "resume",
+            fetch = FetchType.LAZY
+    )
+    private List<Application> applications = new ArrayList<>();
+
+    @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    @Column(nullable = false)
     private LocalDateTime updatedAt;
 
     @PrePersist

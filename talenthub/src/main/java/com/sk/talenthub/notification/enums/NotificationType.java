@@ -1,0 +1,17 @@
+package com.sk.talenthub.notification.enums;
+
+public enum NotificationType {
+
+    INTERVIEW_SCHEDULED,
+    INTERVIEW_RESCHEDULED,
+    INTERVIEW_CANCELLED,
+
+    APPLICATION_STATUS_CHANGED,
+    APPLICATION_RECEIVED,
+    APPLICATION_WITHDRAWN,
+
+    NEW_JOB_POSTED,
+    JOB_RECOMMENDATION,
+
+    SYSTEM
+}

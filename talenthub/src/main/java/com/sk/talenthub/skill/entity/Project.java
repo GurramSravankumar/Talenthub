@@ -20,6 +20,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -66,8 +67,13 @@ public class Project {
     @JoinTable(
         name = "project_skills",
         joinColumns = @JoinColumn(name = "project_id"),
-        inverseJoinColumns = @JoinColumn(name = "skill_id")
+        inverseJoinColumns = @JoinColumn(name = "skill_id"),
+        uniqueConstraints = @UniqueConstraint(
+            name = "uk_project_skill",
+            columnNames = {"project_id", "skill_id"}
+        )
     )
+    @Builder.Default
     private Set<Skill> skills = new HashSet<>();
 
     @Column(nullable = false)

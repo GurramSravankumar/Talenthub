@@ -1,13 +1,15 @@
 package com.sk.talenthub.candidate.entity;
 
 import java.time.LocalDateTime;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import org.springframework.data.annotation.Id;
+import jakarta.persistence.Id;
 
+import com.sk.talenthub.application.entity.Application;
 import com.sk.talenthub.education.entity.Certification;
 import com.sk.talenthub.education.entity.Education;
 import com.sk.talenthub.experience.entity.Experience;
@@ -92,6 +94,12 @@ public class Candidate {
 		    orphanRemoval = true
 		)
     private List<Resume> resumes = new ArrayList<>();
+	
+	@OneToMany(
+		    mappedBy = "candidate",
+		    fetch = FetchType.LAZY
+		)
+	private List<Application> applications = new ArrayList<>();
 	
 	@Column(nullable = false)
 	private LocalDateTime createdAt;

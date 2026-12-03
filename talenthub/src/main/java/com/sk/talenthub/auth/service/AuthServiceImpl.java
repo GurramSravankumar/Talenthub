@@ -6,8 +6,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.sk.talenthub.auth.dto.LoginRequest;
+import com.sk.talenthub.auth.dto.LoginResponse;
 import com.sk.talenthub.auth.dto.RegisterRequest;
 import com.sk.talenthub.user.entity.User;
+import com.sk.talenthub.user.enums.Role;
 import com.sk.talenthub.user.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -33,7 +35,7 @@ public class AuthServiceImpl implements AuthService {
 		User user = User.builder()
 				.email(request.getEmail())
 				.password(passwordEncoder.encode(request.getPassword()))
-				.role("CANDIDATE")
+				.role(Role.CANDIDATE)
 				.enabled(true)
 				.build();
 		
@@ -43,7 +45,7 @@ public class AuthServiceImpl implements AuthService {
 	}
 	
 	@Override
-	public String login(LoginRequest request) {
+	public LoginResponse login(LoginRequest request) {
 
 	    authenticationManager.authenticate(
 	            UsernamePasswordAuthenticationToken.unauthenticated(
@@ -55,8 +57,15 @@ public class AuthServiceImpl implements AuthService {
 	    User user = userRepository.findByEmail(request.getEmail())
 	            .orElseThrow(() -> new IllegalStateException("User not found"));
 
-	    return jwtService.generateToken(user);
+	    String token = jwtService.generateToken(user);
+
+	    return new LoginResponse(
+	            token,
+	            "Bearer",
+	            user.getRole()
+	    );
 	}
+	
 
 
 }

@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.sk.talenthub.auth.dto.LoginRequest;
+import com.sk.talenthub.auth.dto.LoginResponse;
 import com.sk.talenthub.auth.dto.RegisterRequest;
 import com.sk.talenthub.auth.service.AuthService;
 
@@ -40,14 +41,13 @@ public class AuthController {
 	}
 	
 	@PostMapping("/login")
-    public ResponseEntity<String> login(
+    public ResponseEntity<?> login(
             @Valid @RequestBody LoginRequest request) {
 
         try {
 
-            String token = authService.login(request);
-
-            return ResponseEntity.ok(token);
+            LoginResponse response = authService.login(request);
+            return ResponseEntity.ok(response);
         } catch (IllegalStateException e) {
 
             return ResponseEntity
