@@ -13,5 +13,5 @@ public interface CompanyRequestRepository extends JpaRepository<CompanyRequest, 
 
     List<CompanyRequest> findByStatusOrderByCreatedAtAsc(CompanyRequestStatus status);
 
-    List<CompanyRequest> findByRequestedByIdOrderByCreatedAtDesc(Long userId);
+    List<CompanyRequest> findByOwnerIdOrderByCreatedAtDesc(Long userId);
 }

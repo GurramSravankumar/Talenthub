@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -111,6 +112,13 @@ public class ResumeServiceImpl implements ResumeService {
 	            resume.getCreatedAt(),
 	            resume.getUpdatedAt()
 	    );
+	}
+
+	@Override
+	public Resource downloadResumeFile(Long resumeId) {
+		Resume resume = resumeRepository.findById(resumeId)
+				.orElseThrow(() -> new ResourceNotFoundException("Resume not found with id: " + resumeId));
+		return fileStorageService.loadAsResource(resume.getFileKey());
 	}
 
 	@Override

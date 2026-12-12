@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.sk.talenthub.candidate.entity.Candidate;
 import com.sk.talenthub.candidate.repository.CandidateRepository;
 import com.sk.talenthub.common.exception.BusinessException;
+import com.sk.talenthub.common.exception.ResourceNotFoundException;
 import com.sk.talenthub.education.Repository.EducationRepository;
 import com.sk.talenthub.education.dto.EducationRequest;
 import com.sk.talenthub.education.entity.Education;
@@ -25,6 +26,7 @@ public class EducationServiceImpl implements EducationService {
 	private final CandidateRepository candidateRepository;
 
 	@Override
+	@Transactional
 	public Education createEducation(EducationRequest request, User user) {
 		Candidate candidate = getCandicate(user);
 		validateDates(request);
@@ -44,11 +46,12 @@ public class EducationServiceImpl implements EducationService {
 	}
 
 	@Override
+	@Transactional
 	public Education updateEducation(User user, Long educationId, EducationRequest request) {
 		
 		return educationRepository.findById(educationId)
 				.map(education -> {
-					if(!education.getCandidate().getUser().equals(user)) {
+					if(!education.getCandidate().getUser().getId().equals(user.getId())) {
 						throw new BusinessException("You are not authorized to update this education");
 					}
 					validateDates(request);
@@ -63,14 +66,14 @@ public class EducationServiceImpl implements EducationService {
 					
 					return educationRepository.save(education);
 				})
-				.orElseThrow(() -> new BusinessException("Education not found with id: " + educationId));
+				.orElseThrow(() -> new ResourceNotFoundException("Education not found with id: " + educationId));
 	}
 
 	@Override
 	@Transactional(readOnly = true)
 	public Education getEducationById(Long educationId) {
 		return educationRepository.findById(educationId)
-				.orElseThrow(() -> new BusinessException("Education not found with id: " + educationId));
+				.orElseThrow(() -> new ResourceNotFoundException("Education not found with id: " + educationId));
 		
 	}
 
@@ -83,18 +86,19 @@ public class EducationServiceImpl implements EducationService {
 	}
 
 	@Override
+	@Transactional
 	public void deleteEducation(User user, Long educationId) {
 		Candidate candidate = getCandicate(user);
 		
 		Education education = educationRepository.findByIdAndCandidateId(educationId,candidate.getId())
-				.orElseThrow(() -> new BusinessException("Education not found with id: " + educationId));
+				.orElseThrow(() -> new ResourceNotFoundException("Education not found with id: " + educationId));
 		educationRepository.delete(education);
 		
 	}
 	
 	private Candidate getCandicate(User user) {
 		return candidateRepository.findByUser(user)
-				.orElseThrow(() -> new IllegalStateException("Candidate not found for user: " + user.getEmail()));
+				.orElseThrow(() -> new ResourceNotFoundException("Candidate not found for user: " + user.getEmail()));
 	}
 	
 	private void validateDates(EducationRequest request) {

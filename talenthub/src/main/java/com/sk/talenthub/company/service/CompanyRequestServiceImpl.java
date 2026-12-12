@@ -3,12 +3,11 @@ package com.sk.talenthub.company.service;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import javax.management.relation.Role;
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.sk.talenthub.common.auditlogs.AuditAction;
+import com.sk.talenthub.common.exception.BusinessException;
 import com.sk.talenthub.common.exception.ResourceNotFoundException;
 import com.sk.talenthub.common.service.AuditLogService;
 import com.sk.talenthub.company.dto.CompanyRequestResponse;
@@ -16,10 +15,16 @@ import com.sk.talenthub.company.dto.CreateCompanyRequest;
 import com.sk.talenthub.company.entity.Company;
 import com.sk.talenthub.company.entity.CompanyRequest;
 import com.sk.talenthub.company.enums.CompanyRequestStatus;
+import com.sk.talenthub.company.enums.CompanyStatus;
 import com.sk.talenthub.company.repository.CompanyRepository;
 import com.sk.talenthub.company.repository.CompanyRequestRepository;
+import com.sk.talenthub.notification.enums.NotificationType;
 import com.sk.talenthub.notification.services.NotificationService;
+import com.sk.talenthub.recruiter.entity.Recruiter;
+import com.sk.talenthub.recruiter.repository.RecruiterRepository;
 import com.sk.talenthub.user.entity.User;
+import com.sk.talenthub.user.enums.Role;
+import com.sk.talenthub.user.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -29,6 +34,8 @@ public class CompanyRequestServiceImpl implements CompanyRequestService {
 
     private final CompanyRequestRepository companyRequestRepository;
     private final CompanyRepository companyRepository;
+    private final RecruiterRepository recruiterRepository;
+    private final UserRepository userRepository;
     private final AuditLogService auditLogService;
     private final NotificationService notificationService;
 
@@ -40,14 +47,14 @@ public class CompanyRequestServiceImpl implements CompanyRequestService {
     ) {
 
         if (companyRepository.existsByNameIgnoreCase(request.getCompanyName())) {
-            throw new IllegalStateException(
+            throw new BusinessException(
                     "Company already exists with name: " + request.getCompanyName()
             );
         }
 
         CompanyRequest companyRequest = new CompanyRequest();
 
-        companyRequest.setRequestedBy(user);
+        companyRequest.setOwner(user);
         companyRequest.setCompanyName(request.getCompanyName());
         companyRequest.setDescription(request.getDescription());
         companyRequest.setWebsiteUrl(request.getWebsiteUrl());
@@ -76,7 +83,7 @@ public class CompanyRequestServiceImpl implements CompanyRequestService {
     public List<CompanyRequestResponse> getMyRequests(User user) {
 
         return companyRequestRepository
-                .findByRequestedByIdOrderByCreatedAtDesc(user.getId())
+                .findByOwnerIdOrderByCreatedAtDesc(user.getId())
                 .stream()
                 .map(this::toResponse)
                 .toList();
@@ -110,13 +117,13 @@ public class CompanyRequestServiceImpl implements CompanyRequestService {
                         ));
 
         if (request.getStatus() != CompanyRequestStatus.PENDING) {
-            throw new IllegalStateException(
+            throw new BusinessException(
                     "Only pending company requests can be approved"
             );
         }
 
         if (companyRepository.existsByNameIgnoreCase(request.getCompanyName())) {
-            throw new IllegalStateException(
+            throw new BusinessException(
                     "Company already exists with name: " + request.getCompanyName()
             );
         }
@@ -129,8 +136,24 @@ public class CompanyRequestServiceImpl implements CompanyRequestService {
         company.setIndustry(request.getIndustry());
         company.setCompanySize(request.getCompanySize());
         company.setLogoUrl(request.getLogoUrl());
+        company.setStatus(CompanyStatus.ACTIVE);
 
         Company savedCompany = companyRepository.save(company);
+
+        // Promote request owner to HR/CEO recruiter for the newly approved company if not already a recruiter
+        User owner = request.getOwner();
+        if (owner.getRole() == Role.CANDIDATE) {
+            owner.setRole(Role.HR);
+            userRepository.save(owner);
+        }
+        if (recruiterRepository.findByUserId(owner.getId()).isEmpty()) {
+            Recruiter recruiter = new Recruiter();
+            recruiter.setUser(owner);
+            recruiter.setCompany(savedCompany);
+            recruiter.setApproved(true);
+            recruiter.setApprovedAt(LocalDateTime.now());
+            recruiterRepository.save(recruiter);
+        }
 
         request.setStatus(CompanyRequestStatus.APPROVED);
         request.setReviewedBy(admin);
@@ -145,6 +168,13 @@ public class CompanyRequestServiceImpl implements CompanyRequestService {
                 "Company",
                 savedCompany.getId(),
                 "Company request approved: " + savedCompany.getName()
+        );
+
+        notificationService.create(
+                owner,
+                "Company Request Approved",
+                "Your company '" + savedCompany.getName() + "' has been approved.",
+                NotificationType.SYSTEM
         );
 
         return toResponse(savedRequest);
@@ -168,7 +198,7 @@ public class CompanyRequestServiceImpl implements CompanyRequestService {
                         ));
 
         if (request.getStatus() != CompanyRequestStatus.PENDING) {
-            throw new IllegalStateException(
+            throw new BusinessException(
                     "Only pending company requests can be rejected"
             );
         }
@@ -189,22 +219,34 @@ public class CompanyRequestServiceImpl implements CompanyRequestService {
                 "Company request rejected: " + reason
         );
 
+        notificationService.create(
+                request.getOwner(),
+                "Company Request Rejected",
+                "Your company request '" + request.getCompanyName() + "' was rejected: " + reason,
+                NotificationType.SYSTEM
+        );
+
         return toResponse(savedRequest);
     }
 
     private void validateAdmin(User user) {
 
         if (user.getRole() != Role.ADMIN) {
-            throw new IllegalStateException(
+            throw new BusinessException(
                     "Only admin can review company requests"
             );
         }
     }
 
     private void notifyAdmins(CompanyRequest request) {
-
-        // Admin notification integration will be added
-        // once NotificationType contains COMPANY_REQUEST.
+        userRepository.findByRole(Role.ADMIN).forEach(admin ->
+                notificationService.create(
+                        admin,
+                        "New Company Request",
+                        "Company request submitted for: " + request.getCompanyName(),
+                        NotificationType.SYSTEM
+                )
+        );
     }
 
     private CompanyRequestResponse toResponse(
@@ -213,7 +255,7 @@ public class CompanyRequestServiceImpl implements CompanyRequestService {
 
         return new CompanyRequestResponse(
                 request.getId(),
-                request.getReviewedBy().getId(),
+                request.getOwner() != null ? request.getOwner().getId() : null,
                 request.getCompanyName(),
                 request.getDescription(),
                 request.getWebsiteUrl(),

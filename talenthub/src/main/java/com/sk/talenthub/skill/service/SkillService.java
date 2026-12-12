@@ -7,17 +7,17 @@ import com.sk.talenthub.user.entity.User;
 
 public interface SkillService {
 	
-	Skill ceateSkill(String name);
+	Skill createSkill(String name);
 	
 	Skill getSkillById(Long skillId);
 	
-	Set<Skill> getALlSkills();
+	Set<Skill> getAllSkills();
 	
-	Set<Skill> getMySkills(User ueser);
+	Set<Skill> getMySkills(User user);
 	
 	void addSkillToMyProfile(User user, Long skillId);
 	
 	void removeSkillFromMyProfile(User user, Long skillId);
-	
 
+	void deleteSkill(Long skillId);
 }

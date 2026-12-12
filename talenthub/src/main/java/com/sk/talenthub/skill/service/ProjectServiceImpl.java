@@ -99,7 +99,7 @@ public class ProjectServiceImpl implements ProjectService {
 
         Candidate candidate = getCandidate(user);
 
-        return projectRepository.findByCandidate(candidate.getId());
+        return projectRepository.findByCandidateId(candidate.getId());
     }
 
     @Override

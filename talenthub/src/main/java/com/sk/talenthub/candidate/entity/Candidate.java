@@ -19,6 +19,10 @@ import com.sk.talenthub.skill.entity.Project;
 import com.sk.talenthub.skill.entity.Skill;
 import com.sk.talenthub.user.entity.User;
 
+import org.hibernate.annotations.Cache;
+import org.hibernate.annotations.CacheConcurrencyStrategy;
+
+import jakarta.persistence.Cacheable;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -35,13 +39,19 @@ import jakarta.persistence.PreUpdate;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 @Entity
+@Cacheable
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@ToString(exclude = {"user", "profile", "skills", "experiences", "educations", "projects", "certifications", "resumes", "applications"})
+@EqualsAndHashCode(of = "id")
 public class Candidate {
 	
 	@Id
@@ -52,7 +62,7 @@ public class Candidate {
 	@JoinColumn(name = "user_id", nullable = false, unique = true)
 	private User user;
 	
-	@OneToOne(fetch = FetchType.LAZY, optional = false)
+	@OneToOne(fetch = FetchType.LAZY, optional = false, cascade = CascadeType.ALL)
 	@JoinColumn(name = "profile_id", nullable = false, unique = true)
 	private Profile profile;
 	
@@ -66,9 +76,11 @@ public class Candidate {
 	private Set<Skill> skills = new HashSet<>();
 	
 	@OneToMany(mappedBy = "candidate", fetch = FetchType.LAZY)
-	private List<Experience> experiences;
+	@Builder.Default
+	private List<Experience> experiences = new ArrayList<>();
 	
 	@OneToMany(mappedBy = "candidate", fetch = FetchType.LAZY,cascade = jakarta.persistence.CascadeType.ALL)
+	@Builder.Default
 	private List<Education> educations = new ArrayList<>();
 	
 	@OneToMany(
@@ -77,6 +89,7 @@ public class Candidate {
 		    cascade = CascadeType.ALL,
 		    orphanRemoval = true
 		)
+	@Builder.Default
     private List<Project> projects = new ArrayList<>();
 	
 	@OneToMany(
@@ -85,6 +98,7 @@ public class Candidate {
 		    cascade = CascadeType.ALL,
 		    orphanRemoval = true
 		)
+	@Builder.Default
 	private List<Certification> certifications = new ArrayList<>();
 	
 	@OneToMany(
@@ -93,12 +107,14 @@ public class Candidate {
 		    cascade = CascadeType.ALL,
 		    orphanRemoval = true
 		)
+	@Builder.Default
     private List<Resume> resumes = new ArrayList<>();
 	
 	@OneToMany(
 		    mappedBy = "candidate",
 		    fetch = FetchType.LAZY
 		)
+	@Builder.Default
 	private List<Application> applications = new ArrayList<>();
 	
 	@Column(nullable = false)

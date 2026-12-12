@@ -3,8 +3,6 @@ package com.sk.talenthub.experience.entity;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-import org.springframework.data.annotation.Id;
-
 import com.sk.talenthub.candidate.entity.Candidate;
 
 import jakarta.persistence.Column;
@@ -12,6 +10,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
@@ -48,7 +47,6 @@ public class Experience {
 	@Column(nullable = false)
 	private LocalDate startDate;
 	
-	@Column(nullable = false)
 	private LocalDate endDate;
 	
 	@Column(nullable = false)

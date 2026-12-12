@@ -47,7 +47,7 @@ public class Notification {
     @Column(nullable = false, length = 50)
     private NotificationType type;
 
-    @Column(nullable = false)
+    @Column(name = "is_read", nullable = false)
     private boolean read;
 
     @Column(nullable = false)

@@ -32,10 +32,15 @@ public class AuthServiceImpl implements AuthService {
 			throw new IllegalStateException("Email already taken");
 		}
 		
+		Role assignedRole = request.getRole() != null ? request.getRole() : Role.CANDIDATE;
+		if (assignedRole == Role.ADMIN) {
+			throw new IllegalStateException("Admin role cannot be self-assigned");
+		}
+
 		User user = User.builder()
 				.email(request.getEmail())
 				.password(passwordEncoder.encode(request.getPassword()))
-				.role(Role.CANDIDATE)
+				.role(assignedRole)
 				.enabled(true)
 				.build();
 		

@@ -25,8 +25,10 @@ public class ExperienceServiceImpl implements ExperienceService {
 	private final ExperienceRepository experienceRepository;
 
 	@Override
+	@Transactional
 	public Experience createExperience(ExperienceRequest request, User user) {
 		Candidate candidate = getCandidate(user);
+		ValidateDates(request);
 		Experience experience = Experience.builder()
 				.candidate(candidate)
 				.companyName(request.getCompanyName())

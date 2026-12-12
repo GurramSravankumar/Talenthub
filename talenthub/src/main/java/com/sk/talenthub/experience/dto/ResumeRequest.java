@@ -11,10 +11,10 @@ import lombok.Data;
 public class ResumeRequest {
 	
 	@NotBlank(message = "Resume title is mandatory")
-	@Size(max=20,message ="Resume title must not exceed 200 characters")
+	@Size(max=200,message ="Resume title must not exceed 200 characters")
 	private String title;
 	
-	@NotNull(message = "Resume title must not exceed 200 characters")
+	@NotNull(message = "Resume file is mandatory")
 	private MultipartFile file;
 	
 	private boolean primaryResume;

@@ -3,9 +3,12 @@ package com.sk.talenthub.company.entity;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-import com.sk.talenthub.company.entity.Company;
+import org.hibernate.annotations.Cache;
+import org.hibernate.annotations.CacheConcurrencyStrategy;
+
 import com.sk.talenthub.recruiter.entity.Recruiter;
 
+import jakarta.persistence.Cacheable;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -20,13 +23,19 @@ import jakarta.persistence.Table;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 @Entity
 @Table(name = "jobs")
+@Cacheable
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@ToString(exclude = {"company", "recruiter"})
+@EqualsAndHashCode(of = "id")
 public class Job {
 
     @Id

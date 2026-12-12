@@ -17,4 +17,6 @@ public interface AddressService {
 
 	Address saveMyAddress(User user, AddressRequest request);
 
+	void deleteMyAddress(User user, AddressType type);
+
 }

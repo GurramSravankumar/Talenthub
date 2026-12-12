@@ -73,6 +73,16 @@ public class AddressServiceImpl implements AddressService {
         return addressRepository.save(address);
     }
 
+    @Override
+    @Transactional
+    public void deleteMyAddress(User user, AddressType type) {
+        Profile profile = getProfile(user);
+        Address address = addressRepository
+                .findByProfileAndType(profile, type)
+                .orElseThrow(() -> new ResourceNotFoundException(type + " address not found"));
+        addressRepository.delete(address);
+    }
+
     private Profile getProfile(User user) {
 
         Candidate candidate = candidateRepository.findByUser(user)

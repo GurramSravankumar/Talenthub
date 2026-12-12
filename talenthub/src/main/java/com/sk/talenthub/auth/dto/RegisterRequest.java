@@ -1,5 +1,7 @@
 package com.sk.talenthub.auth.dto;
 
+import com.sk.talenthub.user.enums.Role;
+
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -29,4 +31,6 @@ public class RegisterRequest {
         message = "Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character"
     )
     private String password;
+
+    private Role role;
 }

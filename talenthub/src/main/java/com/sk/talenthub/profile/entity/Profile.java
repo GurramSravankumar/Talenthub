@@ -4,6 +4,10 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.hibernate.annotations.Cache;
+import org.hibernate.annotations.CacheConcurrencyStrategy;
+
+import jakarta.persistence.Cacheable;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Id;
 
@@ -19,14 +23,20 @@ import jakarta.persistence.PreUpdate;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 
 @Entity
+@Cacheable
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@ToString(exclude = "addresses")
+@EqualsAndHashCode(of = "id")
 public class Profile {
 	
 	@Id
@@ -43,7 +53,7 @@ public class Profile {
 	private String phoneNumber;
 	
 	@Column(nullable = false,length = 150)
-	private String Headline;
+	private String headline;
 	
 	@Column(nullable = false,length = 2000)
     private String summary;
@@ -54,9 +64,10 @@ public class Profile {
 		    orphanRemoval = true,
 		    fetch = FetchType.LAZY
 		)
+	@Builder.Default
 	private List<Address> addresses = new ArrayList<>();
     
-    @Column(nullable = false,length = 500)
+    @Column(length = 500)
     private String profilePictureUrl;
     
     @Column(nullable = false)

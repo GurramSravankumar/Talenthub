@@ -1,6 +1,5 @@
 package com.sk.talenthub.common.service;
 
-import org.springframework.data.mapping.AccessOptions.SetOptions.Propagation;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

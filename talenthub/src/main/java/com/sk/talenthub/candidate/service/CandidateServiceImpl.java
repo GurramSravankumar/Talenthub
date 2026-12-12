@@ -1,5 +1,7 @@
 package com.sk.talenthub.candidate.service;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +22,7 @@ public class CandidateServiceImpl implements CandidateService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "candidates", key = "#candidateId")
     public Candidate getCandidateById(Long candidateId) {
         return candidateRepository.findById(candidateId)
                 .orElseThrow(() ->
@@ -40,6 +43,7 @@ public class CandidateServiceImpl implements CandidateService {
 
     @Override
     @Transactional
+    @CacheEvict(value = "candidates", key = "#result.id")
     public Candidate saveMyCandidate(User user, ProfileRequest request) {
 
         return candidateRepository.findByUser(user)
@@ -53,7 +57,7 @@ public class CandidateServiceImpl implements CandidateService {
                     profile.setHeadline(request.getHeadline());
                     profile.setSummary(request.getSummary());
 
-                    return candidate;
+                    return candidateRepository.save(candidate);
                 })
                 .orElseGet(() -> {
 
@@ -61,7 +65,7 @@ public class CandidateServiceImpl implements CandidateService {
                             .firstName(request.getFirstName())
                             .lastName(request.getLastName())
                             .phoneNumber(request.getPhoneNumber())
-                            .Headline(request.getHeadline())
+                            .headline(request.getHeadline())
                             .summary(request.getSummary())
                             .build();
 

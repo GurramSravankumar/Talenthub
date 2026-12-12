@@ -12,15 +12,13 @@ import com.sk.talenthub.skill.entity.Project;
 @Repository
 public interface ProjectRepository extends JpaRepository<Project, Long> {
 
-	List<Project> findBySkillId(Long skillId);
-	
-	Optional<Project> findByIdAndSkillId(Long projectId, Long skillId);
+	List<Project> findBySkillsId(Long skillId);
 
-	
+	Optional<Project> findByIdAndSkillsId(Long projectId, Long skillId);
 
-	List<Project> findByCandidate(Long id);
+	List<Project> findByCandidateId(Long candidateId);
 
-	Optional<Project> findByIdAndCandidateId(Long projectId, Long id);
+	Optional<Project> findByIdAndCandidateId(Long projectId, Long candidateId);
 }
 
 

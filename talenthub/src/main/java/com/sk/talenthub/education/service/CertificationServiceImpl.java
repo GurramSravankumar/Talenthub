@@ -24,14 +24,12 @@ import lombok.RequiredArgsConstructor;
 public class CertificationServiceImpl implements CertificationService {
 	
 	private final CertificationRepository certificationRepository;
-	private final UserService userService;
-	private final UserRepository userRepository;
 	private final CandidateRepository candidateRepository;
 
 	
 	@Override
 	@Transactional
-	public Certification creatioCertification(CertificationRequest certificationRequest, User user) {
+	public Certification createCertification(CertificationRequest certificationRequest, User user) {
 		Candidate candidate = getCandidate(user);
 		
 		validateDates(certificationRequest);
@@ -41,14 +39,18 @@ public class CertificationServiceImpl implements CertificationService {
 				.issuingOrganization(certificationRequest.getIssuingOrganization())
 				.issueDate(certificationRequest.getIssueDate())
 				.expirationDate(certificationRequest.getExpirationDate())
+				.doesNotExpire(certificationRequest.isDoesNotExpire())
 				.credentialId(certificationRequest.getCredentialId())
 				.credentialUrl(certificationRequest.getCredentialUrl())
+				.certificateImageUrl(certificationRequest.getCertificateImageUrl())
+				.description(certificationRequest.getDescription())
 				.build();
 		return certificationRepository.save(certification);
 		
 	}
 
 	@Override
+	@Transactional
 	public Certification updateCertification(Long certificationId, CertificationRequest certificationRequest,
 			User user) {
 		Candidate candidate = getCandidate(user);
@@ -56,11 +58,12 @@ public class CertificationServiceImpl implements CertificationService {
 		validateDates(certificationRequest);
 		
 		Certification certification = certificationRepository.findByIdAndCandidateId(certificationId,candidate.getId())
-				.orElseThrow(() -> new BusinessException("Certification not found with id: " + certificationId));
+				.orElseThrow(() -> new ResourceNotFoundException("Certification not found with id: " + certificationId));
 		certification.setName(certificationRequest.getName());
 		certification.setIssuingOrganization(certificationRequest.getIssuingOrganization());
 		certification.setIssueDate(certificationRequest.getIssueDate());
 		certification.setExpirationDate(certificationRequest.getExpirationDate());
+		certification.setDoesNotExpire(certificationRequest.isDoesNotExpire());
 		certification.setCredentialId(certificationRequest.getCredentialId());
 		certification.setCredentialUrl(certificationRequest.getCredentialUrl());
 		certification.setCertificateImageUrl(certificationRequest.getCertificateImageUrl());
@@ -73,7 +76,7 @@ public class CertificationServiceImpl implements CertificationService {
 	@Transactional(readOnly = true)
 	public Certification getCertificationById(Long certificationId, User user) {
 		return certificationRepository.findByIdAndCandidateId(certificationId, getCandidate(user).getId())
-				.orElseThrow(() -> new BusinessException("Certification not found with id: " + certificationId));
+				.orElseThrow(() -> new ResourceNotFoundException("Certification not found with id: " + certificationId));
 		
 	}
 
@@ -85,10 +88,11 @@ public class CertificationServiceImpl implements CertificationService {
 	}
 
 	@Override
+	@Transactional
 	public void deleteCertification(Long certificationId, User user) {
 		Candidate candidate = getCandidate(user);
 		Certification certification = certificationRepository.findByIdAndCandidateId(certificationId, candidate.getId())
-				.orElseThrow(() -> new BusinessException("Certification not found with id: " + certificationId));
+				.orElseThrow(() -> new ResourceNotFoundException("Certification not found with id: " + certificationId));
 		certificationRepository.delete(certification);
 		
 	}
