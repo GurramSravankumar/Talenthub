@@ -254,6 +254,14 @@ public class InterviewServiceImpl implements InterviewService {
     @Transactional(readOnly = true)
     public List<InterviewResponse> getRecruiterInterviews(User recruiterUser) {
         Recruiter recruiter = getApprovedRecruiter(recruiterUser);
+        if (recruiterUser.getRole() == Role.MANAGER
+                || recruiterUser.getRole() == Role.CEO
+                || recruiterUser.getRole() == Role.ADMIN) {
+            return interviewRepository.findByApplicationJobCompanyIdOrderByScheduledAtAsc(recruiter.getCompany().getId())
+                    .stream()
+                    .map(this::toResponse)
+                    .toList();
+        }
         return interviewRepository.findByRecruiterIdOrderByScheduledAtAsc(recruiter.getId())
                 .stream()
                 .map(this::toResponse)

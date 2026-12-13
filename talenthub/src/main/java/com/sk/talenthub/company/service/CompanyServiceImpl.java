@@ -91,7 +91,11 @@ public class CompanyServiceImpl implements CompanyService {
     @Transactional
     @Caching(
             put = @CachePut(value = "companies", key = "#companyId"),
-            evict = @CacheEvict(value = "companies", key = "'active'")
+            evict = {
+                    @CacheEvict(value = "companies", key = "'active'"),
+                    @CacheEvict(value = "activeJobs", allEntries = true),
+                    @CacheEvict(value = "jobs", allEntries = true)
+            }
     )
     public CompanyResponse updateCompanyStatus(User admin, Long companyId, CompanyStatus status) {
         if (admin.getRole() != Role.ADMIN) {

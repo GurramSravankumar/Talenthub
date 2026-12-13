@@ -22,6 +22,7 @@ import com.sk.talenthub.company.repository.JobRepositroy;
 import com.sk.talenthub.recruiter.entity.Recruiter;
 import com.sk.talenthub.recruiter.repository.RecruiterRepository;
 import com.sk.talenthub.user.entity.User;
+import com.sk.talenthub.user.enums.Role;
 
 import lombok.RequiredArgsConstructor;
 
@@ -116,6 +117,7 @@ public class JobServiceImpl implements JobService {
     public List<JobResponse> getAllActiveJobs() {
         return jobRepository.findByActiveTrueOrderByCreatedAtDesc()
                 .stream()
+                .filter(j -> j.getCompany() == null || j.getCompany().getStatus() != CompanyStatus.BLOCKED)
                 .map(this::toResponse)
                 .toList();
     }
@@ -128,6 +130,7 @@ public class JobServiceImpl implements JobService {
         }
         return jobRepository.searchActiveJobs(keyword.trim())
                 .stream()
+                .filter(j -> j.getCompany() == null || j.getCompany().getStatus() != CompanyStatus.BLOCKED)
                 .map(this::toResponse)
                 .toList();
     }
@@ -137,6 +140,7 @@ public class JobServiceImpl implements JobService {
     public List<JobResponse> getJobsByCompany(Long companyId) {
         return jobRepository.findByCompanyIdAndActiveTrueOrderByCreatedAtDesc(companyId)
                 .stream()
+                .filter(j -> j.getCompany() == null || j.getCompany().getStatus() != CompanyStatus.BLOCKED)
                 .map(this::toResponse)
                 .toList();
     }
@@ -145,6 +149,14 @@ public class JobServiceImpl implements JobService {
     @Transactional(readOnly = true)
     public List<JobResponse> getMyPostedJobs(User recruiterUser) {
         Recruiter recruiter = getApprovedRecruiter(recruiterUser);
+        if (recruiterUser.getRole() == Role.MANAGER
+                || recruiterUser.getRole() == Role.CEO
+                || recruiterUser.getRole() == Role.ADMIN) {
+            return jobRepository.findByCompanyIdOrderByCreatedAtDesc(recruiter.getCompany().getId())
+                    .stream()
+                    .map(this::toResponse)
+                    .toList();
+        }
         return jobRepository.findByRecruiterIdOrderByCreatedAtDesc(recruiter.getId())
                 .stream()
                 .map(this::toResponse)

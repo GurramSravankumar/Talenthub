@@ -37,6 +37,17 @@ public class FileStorageServiceImpl implements FileStorageService {
     }
 
     @Override
+    public void uploadBytes(byte[] content, String fileKey) {
+        Path targetPath = storageLocation.resolve(fileKey).normalize();
+        try {
+            Files.createDirectories(targetPath.getParent());
+            Files.write(targetPath, content);
+        } catch (IOException e) {
+            throw new BusinessException("Failed to store resume file");
+        }
+    }
+
+    @Override
     public Resource loadAsResource(String fileKey) {
         try {
             Path filePath = storageLocation.resolve(fileKey).normalize();

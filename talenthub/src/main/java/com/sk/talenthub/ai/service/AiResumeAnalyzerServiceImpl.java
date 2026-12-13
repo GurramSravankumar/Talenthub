@@ -7,6 +7,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -34,12 +35,24 @@ import tools.jackson.databind.ObjectMapper;
 @Slf4j
 public class AiResumeAnalyzerServiceImpl implements AiResumeAnalyzerService {
 
+    private static final Map<String, String> SKILL_ALIASES = Map.ofEntries(
+            Map.entry("spring framework", "spring"),
+            Map.entry("rest apis", "rest api"),
+            Map.entry("rest", "rest api"),
+            Map.entry("reactjs", "react"),
+            Map.entry("nodejs", "node.js"),
+            Map.entry("express", "express.js")
+    );
+
     private static final List<String> COMMON_TECH_SKILLS = List.of(
-            "java", "spring", "spring boot", "spring mvc", "spring data jpa", "spring security",
-            "hibernate", "jpa", "mysql", "postgresql", "sql", "jdbc", "rest", "rest api",
+            "java", "spring", "spring framework", "spring boot", "spring mvc", "spring data jpa", "spring security",
+            "hibernate", "jpa", "mysql", "postgresql", "sql", "jdbc", "rest", "rest api", "rest apis",
             "microservices", "docker", "kubernetes", "git", "github", "maven", "gradle",
-            "react", "reactjs", "javascript", "typescript", "html", "css", "jwt", "oauth2",
-            "junit", "mockito", "redis", "kafka", "aws", "python", "openai", "caching"
+            "react", "reactjs", "javascript", "typescript", "html", "css", "tailwind", "redux",
+            "mongodb", "express", "express.js", "node.js", "nodejs", "mern",
+            "jwt", "oauth2", "junit", "mockito", "redis", "kafka", "aws",
+            "python", "pandas", "numpy", "power bi", "tableau", "excel", "etl", "statistics",
+            "data visualization", "data modeling", "openai", "caching"
     );
 
     private final PdfTextExtractor pdfTextExtractor;
@@ -154,8 +167,13 @@ public class AiResumeAnalyzerServiceImpl implements AiResumeAnalyzerService {
                 .body(String.class);
 
         JsonNode root = objectMapper.readTree(responseBody);
-        String content = root.path("choices").get(0).path("message").path("content").asString();
-        JsonNode parsed = objectMapper.readTree(content);
+        JsonNode choices = root.path("choices");
+        if (!choices.isArray() || choices.isEmpty()) {
+            throw new BusinessException("OpenAI returned empty choices");
+        }
+        String content = choices.get(0).path("message").path("content").asString();
+        String cleanedJson = stripMarkdownJsonFence(content);
+        JsonNode parsed = objectMapper.readTree(cleanedJson);
 
         int rawScore = parsed.path("score").asInt(0);
         int boundedScore = Math.max(0, Math.min(100, rawScore));
@@ -177,15 +195,15 @@ public class AiResumeAnalyzerServiceImpl implements AiResumeAnalyzerService {
 
         Set<String> requiredSkills = new LinkedHashSet<>();
         for (String skill : COMMON_TECH_SKILLS) {
-            if (normalizedJob.contains(skill)) {
-                requiredSkills.add(skill);
+            if (containsSkill(normalizedJob, skill)) {
+                requiredSkills.add(canonicalSkill(skill));
             }
         }
 
         List<String> matchedSkills = new ArrayList<>();
         List<String> missingSkills = new ArrayList<>();
         for (String skill : requiredSkills) {
-            if (normalizedResume.contains(skill)) {
+            if (matchesCanonicalSkill(normalizedResume, skill)) {
                 matchedSkills.add(skill);
             } else {
                 missingSkills.add(skill);
@@ -205,19 +223,36 @@ public class AiResumeAnalyzerServiceImpl implements AiResumeAnalyzerService {
 
         List<String> strengths = new ArrayList<>();
         if (!matchedSkills.isEmpty()) {
-            strengths.add("Strong alignment on core technologies: " + String.join(", ", matchedSkills));
+            strengths.add("Strong alignment on " + matchedSkills.size() + " core skill(s): " + String.join(", ", matchedSkills));
         } else {
-            strengths.add("Resume contains general technical background.");
+            strengths.add("Resume includes general technical background.");
+        }
+        if (Pattern.compile("\\d+%|\\d+\\+?\\s*(years|yrs|ms|x)").matcher(normalizedResume).find()) {
+            strengths.add("Includes quantified experience or measurable engineering metrics.");
+        }
+        if (normalizedResume.contains("github.com") || normalizedResume.contains("linkedin.com")) {
+            strengths.add("Provides verifiable developer links (GitHub / LinkedIn).");
+        }
+        if (normalizedResume.contains("project") || normalizedResume.contains("experience")) {
+            strengths.add("Structured sections highlight hands-on project and work experience.");
         }
 
         List<String> suggestions = new ArrayList<>();
         if (!missingSkills.isEmpty()) {
-            suggestions.add("Add experience or projects demonstrating: " + String.join(", ", missingSkills));
+            suggestions.add("Add hands-on projects or work bullets demonstrating: " + String.join(", ", missingSkills));
         }
-        suggestions.add("Quantify project achievements and highlight backend/API metrics.");
+        if (!Pattern.compile("\\d+%").matcher(normalizedResume).find()) {
+            suggestions.add("Quantify project achievements with measurable impact (e.g., latency reduction %, throughput, or user scale).");
+        }
+        if (!normalizedResume.contains("github.com")) {
+            suggestions.add("Include a clickable GitHub or live portfolio link to showcase production code.");
+        }
+        if (suggestions.isEmpty()) {
+            suggestions.add("Tailor your top summary headline directly to this role's primary deliverables.");
+        }
 
-        String summary = "Fallback ATS analysis completed with a match score of " + score
-                + "/100 (" + matchedSkills.size() + " matched skills, " + missingSkills.size() + " missing skills).";
+        String summary = "ATS analysis completed with a match score of " + score
+                + "/100 (" + matchedSkills.size() + " matched skill(s), " + missingSkills.size() + " missing skill(s)).";
 
         return ResumeAnalysisResponse.builder()
                 .score(score)
@@ -228,6 +263,22 @@ public class AiResumeAnalyzerServiceImpl implements AiResumeAnalyzerService {
                 .improvementSuggestions(suggestions)
                 .analysisSource("LOCAL_FALLBACK")
                 .build();
+    }
+
+    private String canonicalSkill(String skill) {
+        return SKILL_ALIASES.getOrDefault(skill, skill);
+    }
+
+    private boolean matchesCanonicalSkill(String normalizedResume, String canonical) {
+        if (containsSkill(normalizedResume, canonical)) {
+            return true;
+        }
+        for (Map.Entry<String, String> entry : SKILL_ALIASES.entrySet()) {
+            if (entry.getValue().equals(canonical) && containsSkill(normalizedResume, entry.getKey())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private String resolveJobDescription(Long jobId, String jobDescription) {
@@ -253,6 +304,26 @@ public class AiResumeAnalyzerServiceImpl implements AiResumeAnalyzerService {
             return pdfTextExtractor.extractText(pdfBytes);
         }
         throw new BusinessException("Either resumeId or resumeText must be provided");
+    }
+
+    private boolean containsSkill(String normalizedText, String skill) {
+        String regex = "(?<![a-z0-9])" + Pattern.quote(skill) + "(?![a-z0-9])";
+        return Pattern.compile(regex).matcher(normalizedText).find();
+    }
+
+    private String stripMarkdownJsonFence(String content) {
+        if (content == null) return "{}";
+        String trimmed = content.trim();
+        if (trimmed.startsWith("```")) {
+            int firstNewline = trimmed.indexOf('\n');
+            if (firstNewline > 0) {
+                trimmed = trimmed.substring(firstNewline + 1);
+            }
+            if (trimmed.endsWith("```")) {
+                trimmed = trimmed.substring(0, trimmed.length() - 3);
+            }
+        }
+        return trimmed.trim();
     }
 
     private List<String> readStringArray(JsonNode arrayNode) {

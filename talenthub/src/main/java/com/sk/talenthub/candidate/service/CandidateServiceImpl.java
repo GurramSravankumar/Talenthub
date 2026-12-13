@@ -24,11 +24,23 @@ public class CandidateServiceImpl implements CandidateService {
     @Transactional(readOnly = true)
     @Cacheable(value = "candidates", key = "#candidateId")
     public Candidate getCandidateById(Long candidateId) {
-        return candidateRepository.findById(candidateId)
+        Candidate candidate = candidateRepository.findById(candidateId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
                                 "Candidate not found with id: " + candidateId
                         ));
+        // Initialize lazy associations before caching to prevent LazyInitializationException on cache hits
+        candidate.getUser().getEmail();
+        if (candidate.getProfile() != null && candidate.getProfile().getAddresses() != null) {
+            candidate.getProfile().getAddresses().size();
+        }
+        candidate.getSkills().size();
+        candidate.getExperiences().size();
+        candidate.getEducations().size();
+        candidate.getCertifications().size();
+        candidate.getProjects().forEach(p -> p.getSkills().size());
+        candidate.getResumes().size();
+        return candidate;
     }
 
     @Override

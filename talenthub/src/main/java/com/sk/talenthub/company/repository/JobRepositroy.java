@@ -16,6 +16,8 @@ public interface JobRepositroy extends JpaRepository<Job, Long> {
 
     List<Job> findByCompanyIdAndActiveTrueOrderByCreatedAtDesc(Long companyId);
 
+    List<Job> findByCompanyIdOrderByCreatedAtDesc(Long companyId);
+
     List<Job> findByRecruiterIdOrderByCreatedAtDesc(Long recruiterId);
 
     @Query("SELECT j FROM Job j WHERE j.active = true AND (" +

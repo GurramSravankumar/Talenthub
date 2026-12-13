@@ -18,4 +18,6 @@ public interface NotificationService {
     List<NotificationResponse> getMyNotifications(User user);
 
     void markAsRead(User user, Long notificationId);
+
+    void markAllAsRead(User user);
 }

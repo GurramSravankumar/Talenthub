@@ -70,6 +70,15 @@ public class NotificationServiceImpl implements NotificationService {
         notification.setRead(true);
     }
 
+    @Override
+    @Transactional
+    public void markAllAsRead(User user) {
+        List<Notification> unread = notificationRepository.findByUserIdAndReadFalseOrderByCreatedAtDesc(user.getId());
+        for (Notification notification : unread) {
+            notification.setRead(true);
+        }
+    }
+
     private NotificationResponse toResponse(Notification notification) {
 
         return new NotificationResponse(

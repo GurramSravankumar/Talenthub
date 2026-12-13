@@ -23,6 +23,7 @@ import com.sk.talenthub.common.exception.BusinessException;
 import com.sk.talenthub.common.exception.ResourceNotFoundException;
 import com.sk.talenthub.common.service.AuditLogService;
 import com.sk.talenthub.company.entity.Job;
+import com.sk.talenthub.company.enums.CompanyStatus;
 import com.sk.talenthub.company.repository.JobRepositroy;
 import com.sk.talenthub.experience.entity.Resume;
 import com.sk.talenthub.experience.repository.ResumeRepository;
@@ -58,6 +59,9 @@ public class ApplicationServiceImpl implements ApplicationService {
 
         if (!job.isActive()) {
             throw new BusinessException("Cannot apply to an inactive job");
+        }
+        if (job.getCompany() != null && job.getCompany().getStatus() == CompanyStatus.BLOCKED) {
+            throw new BusinessException("Cannot apply to a job from an inactive or blocked company");
         }
         if (job.getApplicationDeadline().isBefore(LocalDate.now())) {
             throw new BusinessException("Application deadline has passed for this job");

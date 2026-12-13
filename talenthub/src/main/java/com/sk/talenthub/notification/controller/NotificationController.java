@@ -39,4 +39,11 @@ public class NotificationController {
         notificationService.markAsRead(user, notificationId);
         return ResponseEntity.noContent().build();
     }
+
+    @PatchMapping("/read-all")
+    public ResponseEntity<Void> markAllAsRead(Authentication authentication) {
+        User user = userService.getCurrentUser(authentication.getName());
+        notificationService.markAllAsRead(user);
+        return ResponseEntity.noContent().build();
+    }
 }

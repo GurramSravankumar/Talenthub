@@ -1,6 +1,7 @@
 package com.sk.talenthub.experience.serivce;
 
 import java.util.List;
+
 import java.util.Optional;
 import java.util.UUID;
 
@@ -8,6 +9,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.sk.talenthub.application.repository.ApplicationRepository;
 import com.sk.talenthub.candidate.entity.Candidate;
 import com.sk.talenthub.candidate.repository.CandidateRepository;
 import com.sk.talenthub.common.exception.BusinessException;
@@ -29,6 +31,8 @@ public class ResumeServiceImpl implements ResumeService {
 	private final ResumeRepository resumeRepository;
 	
 	private final FileStorageService fileStorageService;
+	
+	private final ApplicationRepository applicationRepository;
 	
 	
 	public ResumeResponse uploadResume(User user, ResumeRequest request) {
@@ -190,8 +194,12 @@ public class ResumeServiceImpl implements ResumeService {
 	                            "Resume not found with id: " + resumeId
 	                    ));
 
-	    fileStorageService.delete(resume.getFileKey());
+	    if (applicationRepository.existsByResumeId(resumeId)) {
+	        throw new BusinessException("Cannot delete a resume that is attached to existing job applications");
+	    }
 
+	    String fileKey = resume.getFileKey();
 	    resumeRepository.delete(resume);
+	    fileStorageService.delete(fileKey);
 	}
 }

@@ -65,6 +65,9 @@ public class RecruiterServiceImpl implements RecruiterService {
 
         boolean isAdmin = approver.getRole() == Role.ADMIN;
         if (!isAdmin) {
+            if (approver.getRole() != Role.MANAGER && approver.getRole() != Role.CEO) {
+                throw new BusinessException("Only a company manager, CEO, or admin can approve recruiters");
+            }
             Recruiter approverRecruiter = recruiterRepository.findByUserId(approver.getId())
                     .orElseThrow(() -> new BusinessException("Not authorized to approve recruiters"));
             if (!approverRecruiter.isApproved()
